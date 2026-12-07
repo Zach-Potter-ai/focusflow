@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TEKS Practice">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2F4FD8">
+<link rel="apple-touch-icon" href="teks-icon-180.png">
+<link rel="icon" type="image/png" href="teks-icon-180.png">
+<title>TEKS Practice</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column. Pick what to practice, preview the prompt, then copy it or open Claude with it. */
+:root {
+  --bg: #F4F5F9; --card: #FFFFFF; --fg: #151A2D; --muted: #566077; --line: #D9DDE8;
+  --accent: #2F4FD8; --accent-fg: #FFFFFF; --good: #1B7A4B;
+  --font-head: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0F1322; --card: #181D31; --fg: #E8EBF5; --muted: #98A2BD; --line: #2B3250;
+    --accent: #7D95FF; --accent-fg: #0B1030; --good: #62D29A;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 var(--font-body);
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font: 700 1.75rem/1.15 var(--font-head); margin: 0; letter-spacing: -.01em; }
+.lede { color: var(--muted); margin: 6px 0 0; }
+label, .lab { font-weight: 600; font-size: .9375rem; display: block; margin-bottom: 6px; }
+input[type="text"], select, textarea {
+  width: 100%; font: inherit; padding: 12px 14px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--fg);
+}
+textarea { min-height: 190px; font-size: .9375rem; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid > div { min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+button { font: inherit; cursor: pointer; }
+.chip { padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: var(--fg); font-size: .875rem; }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  flex: 1; min-width: 150px; text-align: center; text-decoration: none; padding: 14px 16px; border-radius: 12px;
+  border: 1.5px solid var(--accent); font-weight: 600; background: var(--accent); color: var(--accent-fg);
+}
+.btn.alt { background: transparent; color: var(--accent); }
+.hint { color: var(--muted); font-size: .8125rem; margin: 0; }
+.ok { color: var(--good); font-weight: 600; min-height: 1.4em; margin: 0; font-size: .9375rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>TEKS Practice</h1>
+    <p class="lede">Pick what to practice. Claude writes new problems every time.</p>
+  </header>
+
+  <section>
+    <label for="topic">TEKS standard or topic</label>
+    <input type="text" id="topic" placeholder="Example: 7.4D, or percent change" autocomplete="off" autocapitalize="none">
+    <div class="chips" id="chips" role="group" aria-label="Topic ideas">
+      <button type="button" class="chip" data-t="Proportional relationships and ratios">Ratios</button>
+      <button type="button" class="chip" data-t="Percent, percent increase and decrease">Percent</button>
+      <button type="button" class="chip" data-t="Operations with integers and rational numbers">Integers and fractions</button>
+      <button type="button" class="chip" data-t="Equations and inequalities">Equations</button>
+      <button type="button" class="chip" data-t="Area, volume and surface area">Area and volume</button>
+      <button type="button" class="chip" data-t="Probability and sample spaces">Probability</button>
+      <button type="button" class="chip" data-t="Data, mean, median and dot plots">Data</button>
+      <button type="button" class="chip" data-t="Personal financial literacy: income, interest, budgets">Money</button>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div>
+      <label for="grade">Grade</label>
+      <select id="grade">
+        <option value="6th">6th grade</option>
+        <option value="7th" selected>7th grade</option>
+        <option value="8th">8th grade</option>
+      </select>
+    </div>
+    <div>
+      <label for="count">How many</label>
+      <select id="count">
+        <option value="5" selected>5 problems</option>
+        <option value="10">10 problems</option>
+      </select>
+    </div>
+    <div>
+      <label for="level">Difficulty</label>
+      <select id="level">
+        <option value="a mix of easy, medium and hard">Mixed</option>
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard, STAAR-level">Hard</option>
+      </select>
+    </div>
+    <div>
+      <label for="style">How</label>
+      <select id="style">
+        <option value="one" selected>One at a time</option>
+        <option value="all">All at once</option>
+      </select>
+    </div>
+  </section>
+
+  <section>
+    <label for="prompt">Your prompt</label>
+    <textarea id="prompt" readonly></textarea>
+    <p class="hint">This is what gets sent to Claude. You can also copy it and paste it anywhere you chat with Claude.</p>
+  </section>
+
+  <section class="actions">
+    <a class="btn" id="open" href="https://claude.ai/new" target="_blank" rel="noopener">Open in Claude</a>
+    <button type="button" class="btn alt" id="copy">Copy prompt</button>
+  </section>
+  <p class="ok" id="msg" role="status" aria-live="polite"></p>
+  <p class="hint">If Claude opens without your prompt filled in, the prompt was already copied. Paste it into the message box. Claude can make mistakes, so check anything that looks off against your class notes.</p>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  try { var s = localStorage.getItem('teks-topic'); if (s) $('topic').value = s; } catch (e) {}
+
+  function build() {
+    var topic = $('topic').value.trim() || 'a mix of 7th grade math topics';
+    var n = $('count').value, grade = $('grade').value, level = $('level').value;
+    var text = 'You are my friendly ' + grade + ' grade math tutor in Texas. ' +
+      'Write ' + n + ' original ' + level + ' practice problems for this TEKS standard or topic: ' + topic + '. ' +
+      'Match the current Texas Essential Knowledge and Skills (TEKS) for ' + grade + ' grade math and the style of STAAR test questions. ' +
+      'Make them multiple choice with 4 answer choices (A to D), and include at least one word problem. ' +
+      'Before the first problem, tell me in one sentence which skill the problems practice. ';
+    if ($('style').value === 'one') {
+      text += 'Give me the problems one at a time. Wait for my answer, tell me if I am right, briefly explain any mistake, then give the next problem. Start with problem 1 now. ';
+    } else {
+      text += 'Give me all ' + n + ' problems at once, then put the answer key with short explanations at the very end, after a line that says ANSWER KEY. ';
+    }
+    text += 'Use plain text only, with no LaTeX. Write fractions like 3/4 and exponents like 2^3.';
+    $('prompt').value = text;
+    $('open').href = 'https://claude.ai/new?q=' + encodeURIComponent(text);
+    return text;
+  }
+
+  function copy() {
+    var text = $('prompt').value;
+    var done = function () { $('msg').textContent = 'Prompt copied.'; };
+    var fallback = function () {
+      try { $('prompt').focus(); $('prompt').select(); document.execCommand('copy'); done(); }
+      catch (e) { $('msg').textContent = 'Press and hold the prompt box to copy it.'; }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+
+  function setChip(t) {
+    var chips = document.querySelectorAll('#chips button');
+    for (var i = 0; i < chips.length; i++) chips[i].setAttribute('aria-pressed', String(chips[i].getAttribute('data-t') === t));
+  }
+
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    $('topic').value = b.getAttribute('data-t'); setChip(b.getAttribute('data-t')); update();
+  });
+  function update() {
+    try { localStorage.setItem('teks-topic', $('topic').value); } catch (e) {}
+    $('msg').textContent = ''; build();
+  }
+  ['topic', 'grade', 'count', 'level', 'style'].forEach(function (id) {
+    $(id).addEventListener('input', function () { if (id === 'topic') setChip(''); update(); });
+    $(id).addEventListener('change', update);
+  });
+  $('copy').addEventListener('click', copy);
+  $('open').addEventListener('click', copy);
+  build();
+})();
+</script>
+</body>
+</html>
