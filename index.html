@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FocusFlow">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2D6A57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>FocusFlow</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one centered column. Ring is the hero, stats and a 7-day strip sit below. */
+:root {
+  --bg: #EEF1EC;
+  --surface: #E2E8E0;
+  --fg: #17201C;
+  --muted: #56665D;
+  --accent: #2D6A57;
+  --accent-fg: #F4F8F5;
+  --track: #CBD5CD;
+  --warn: #9A3B2E;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101614; --surface: #19211E; --fg: #E6EDE8; --muted: #93A59B;
+    --accent: #5FB89B; --accent-fg: #0E1A15; --track: #26322D; --warn: #E08A7B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101614; --surface: #19211E; --fg: #E6EDE8; --muted: #93A59B;
+  --accent: #5FB89B; --accent-fg: #0E1A15; --track: #26322D; --warn: #E08A7B;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.45 var(--font-body);
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header { display: flex; justify-content: space-between; align-items: baseline; }
+h1 { font-size: 1rem; font-weight: 600; letter-spacing: .02em; margin: 0; }
+.status { color: var(--muted); font-size: .875rem; }
+
+.dial { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 0 auto; }
+.dial svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.dial .track { stroke: var(--track); }
+.dial .bar { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.readout { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; }
+.time { font-family: var(--font-num); font-size: clamp(3rem, 16vw, 4.25rem); font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sub { color: var(--muted); font-size: .875rem; }
+
+.lengths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.lengths button {
+  font: inherit; font-weight: 500; padding: 12px 0; border-radius: 10px;
+  border: 1.5px solid var(--track); background: transparent; color: var(--fg); cursor: pointer;
+}
+.lengths button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.lengths button:disabled { opacity: .45; cursor: default; }
+
+.go {
+  font: inherit; font-size: 1.0625rem; font-weight: 600; width: 100%; padding: 16px;
+  border-radius: 14px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-fg); cursor: pointer;
+}
+.go.stop { background: transparent; color: var(--warn); border-color: var(--warn); }
+button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat { background: var(--surface); border-radius: 12px; padding: 14px 16px; }
+.stat b { display: block; font-family: var(--font-num); font-size: 1.75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: .8125rem; }
+
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 96px; }
+.day { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; min-width: 0; }
+.day i { display: block; width: 100%; max-width: 28px; border-radius: 5px 5px 2px 2px; background: var(--track); min-height: 4px; }
+.day.today i { background: var(--accent); }
+.day em { font-style: normal; font-size: .75rem; color: var(--muted); }
+.day.today em { color: var(--fg); font-weight: 600; }
+.weekhead { display: flex; justify-content: space-between; font-size: .8125rem; color: var(--muted); margin-bottom: 8px; }
+.note { color: var(--muted); font-size: .8125rem; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .dial .bar { transition: none; } }
+
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); color-scheme: light; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+button { -webkit-tap-highlight-color: transparent; }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <h1>FocusFlow</h1>
+    <span class="status" id="status">Ready to focus</span>
+  </header>
+
+  <div class="dial">
+    <svg viewBox="0 0 280 280" aria-hidden="true">
+      <circle class="track" cx="140" cy="140" r="124" fill="none" stroke-width="10"></circle>
+      <circle class="bar" id="bar" cx="140" cy="140" r="124" fill="none" stroke-width="10"
+              stroke-dasharray="779.1" stroke-dashoffset="0"></circle>
+    </svg>
+    <div class="readout" role="timer" aria-live="off">
+      <div class="time" id="time">25:00</div>
+      <div class="sub" id="sub">minutes</div>
+    </div>
+  </div>
+
+  <div class="lengths" id="lengths" role="group" aria-label="Session length">
+    <button type="button" id="len15" data-m="15" aria-pressed="false">15</button>
+    <button type="button" id="len25" data-m="25" aria-pressed="true">25</button>
+    <button type="button" id="len45" data-m="45" aria-pressed="false">45</button>
+    <button type="button" id="len60" data-m="60" aria-pressed="false">60</button>
+  </div>
+
+  <button type="button" class="go" id="go">Start focus</button>
+
+  <div class="stats">
+    <div class="stat"><b id="streak">0</b><span id="streakLabel">day streak</span></div>
+    <div class="stat"><b id="today">0</b><span>min today</span></div>
+  </div>
+
+  <section>
+    <div class="weekhead"><span>Last 7 days</span><span id="weekTotal">0 min</span></div>
+    <div class="week" id="week"></div>
+  </section>
+
+  <p class="note">Keep this page open while you focus. If you leave and come back, the timer still shows the right time, but the chime only plays while the page is open.</p>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var C = 779.1;
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var session = store.get('ff-session', null);
+  var history = store.get('ff-history', {});
+  var chosen = store.get('ff-minutes', 25);
+  var justDone = false;
+  var audio = null, wake = null;
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
+
+  function streak() {
+    var d = new Date();
+    if (!history[dayKey(d)]) d = addDays(d, -1);
+    var n = 0;
+    while (history[dayKey(d)] > 0) { n++; d = addDays(d, -1); }
+    return n;
+  }
+
+  function chime() {
+    try {
+      if (!audio) return;
+      [660, 880].forEach(function (f, i) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        var t = audio.currentTime + i * 0.28;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        o.connect(g); g.connect(audio.destination);
+        o.start(t); o.stop(t + 0.75);
+      });
+    } catch (e) {}
+  }
+
+  function requestWake() {
+    try {
+      if (navigator.wakeLock && !wake) {
+        navigator.wakeLock.request('screen').then(function (w) {
+          wake = w; w.addEventListener('release', function () { wake = null; });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function releaseWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+
+  function finalize() {
+    if (!session || Date.now() < session.end) return false;
+    var mins = Math.round((session.end - session.start) / 60000);
+    var k = dayKey(new Date(session.end));
+    history[k] = (history[k] || 0) + mins;
+    store.set('ff-history', history);
+    session = null; store.set('ff-session', null);
+    justDone = true;
+    releaseWake();
+    chime();
+    return true;
+  }
+
+  function start() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { audio = audio || new AC(); if (audio.resume) audio.resume(); }
+    } catch (e) {}
+    var now = Date.now();
+    session = { start: now, end: now + chosen * 60000 };
+    store.set('ff-session', session);
+    justDone = false;
+    requestWake();
+    render();
+  }
+
+  function giveUp() {
+    session = null; store.set('ff-session', null);
+    releaseWake();
+    render();
+  }
+
+  function render() {
+    var running = !!session && Date.now() < session.end;
+    var btn = $('go');
+    [15, 25, 45, 60].forEach(function (m) {
+      var b = $('len' + m);
+      b.setAttribute('aria-pressed', String(m === chosen));
+      b.disabled = running;
+    });
+    if (running) {
+      var left = Math.max(0, session.end - Date.now());
+      var total = session.end - session.start;
+      var s = Math.ceil(left / 1000);
+      $('time').textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+      $('sub').textContent = 'remaining';
+      $('bar').setAttribute('stroke-dashoffset', String(C * (1 - left / total)));
+      $('status').textContent = 'Focusing';
+      btn.textContent = 'Give up'; btn.className = 'go stop';
+      document.title = pad(Math.floor(s / 60)) + ':' + pad(s % 60) + ' FocusFlow';
+    } else {
+      $('time').textContent = pad(chosen) + ':00';
+      $('sub').textContent = justDone ? 'session complete' : 'minutes';
+      $('bar').setAttribute('stroke-dashoffset', '0');
+      $('status').textContent = justDone ? 'Nice work' : 'Ready to focus';
+      btn.textContent = justDone ? 'Start another' : 'Start focus'; btn.className = 'go';
+      document.title = 'FocusFlow';
+    }
+    var st = streak();
+    $('streak').textContent = st;
+    $('streakLabel').textContent = st === 1 ? 'day streak' : 'day streak';
+    $('today').textContent = history[dayKey(new Date())] || 0;
+
+    var names = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    var cells = [], vals = [], total7 = 0, max = 30;
+    for (var i = 6; i >= 0; i--) {
+      var d = addDays(new Date(), -i);
+      var v = history[dayKey(d)] || 0;
+      vals.push({ d: d, v: v, today: i === 0 });
+      total7 += v; if (v > max) max = v;
+    }
+    vals.forEach(function (o) {
+      var h = o.v ? Math.max(8, Math.round(o.v / max * 64)) : 4;
+      cells.push('<div class="day' + (o.today ? ' today' : '') + '"><i style="height:' + h + 'px" title="' + o.v + ' min"></i><em>' + names[o.d.getDay()] + '</em></div>');
+    });
+    $('week').innerHTML = cells.join('');
+    $('weekTotal').textContent = total7 + ' min';
+  }
+
+  $('go').addEventListener('click', function () {
+    if (session && Date.now() < session.end) giveUp(); else start();
+  });
+  $('lengths').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    chosen = parseInt(b.getAttribute('data-m'), 10);
+    store.set('ff-minutes', chosen);
+    justDone = false;
+    render();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      finalize();
+      if (session) requestWake();
+      render();
+    }
+  });
+
+  finalize();
+  render();
+  setInterval(function () { finalize(); render(); }, 500);
+})();
+</script>
+</body>
+</html>
